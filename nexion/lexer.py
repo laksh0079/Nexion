@@ -1,4 +1,4 @@
-from operators import OPERATORS, OPERATOR_STARTS
+from .operators import OPERATORS, OPERATOR_STARTS
 from dataclasses import dataclass
 @dataclass
 class Token:

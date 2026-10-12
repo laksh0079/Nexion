@@ -1,7 +1,7 @@
-from AST.statements import LetStatement, AssignStatement, SayStatement, IfStatement, Block, WhileStatement, ExitStatement, NextStatement, Function, FunCall, ReturnStatement
-from AST.program import Program
-from AST.expressions import NumberLiteral, FloatLiteral, StringLiteral, Identifier, BinaryExpression, BooleanLiteral, UnaryExpression, NoneLiteral, ListLiteral, IndexExpression, IndexAssignment, DictLiteral, SliceExpression, pretty_ast
-from operators import PRECEDENCE,BINARY_OPERATORS
+from .AST.statements import LetStatement, AssignStatement, SayStatement, IfStatement, Block, WhileStatement, ExitStatement, NextStatement, Function, FunCall, ReturnStatement
+from .AST.program import Program
+from .AST.expressions import NumberLiteral, FloatLiteral, StringLiteral, Identifier, BinaryExpression, BooleanLiteral, UnaryExpression, NoneLiteral, ListLiteral, IndexExpression, IndexAssignment, DictLiteral, SliceExpression, pretty_ast
+from .operators import PRECEDENCE,BINARY_OPERATORS
 class Parser:
     def __init__(self, tokens):
         self.tokens = tokens

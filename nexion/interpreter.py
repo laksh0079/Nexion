@@ -1,9 +1,9 @@
-from AST.program import Program
-from AST.statements import LetStatement, AssignStatement, SayStatement, IfStatement, Block, Scope, WhileStatement, NextStatement, ExitStatement, Function, FunCall, ReturnStatement
-from AST.exceptions import NextSignal, ExitSignal, ReturnSignal
-from AST.expressions import StringLiteral, NumberLiteral, FloatLiteral, Identifier, BinaryExpression, BooleanLiteral, UnaryExpression, NoneLiteral, ListLiteral, IndexExpression, IndexAssignment, DictLiteral, SliceExpression
-from operators import OPERATOR_BEHAVIOUR, UNARY_BEHAVIOUR, valid_binary_operands
-from stdlib import length, get_type, to_string
+from .AST.program import Program
+from .AST.statements import LetStatement, AssignStatement, SayStatement, IfStatement, Block, Scope, WhileStatement, NextStatement, ExitStatement, Function, FunCall, ReturnStatement
+from .AST.exceptions import NextSignal, ExitSignal, ReturnSignal
+from .AST.expressions import StringLiteral, NumberLiteral, FloatLiteral, Identifier, BinaryExpression, BooleanLiteral, UnaryExpression, NoneLiteral, ListLiteral, IndexExpression, IndexAssignment, DictLiteral, SliceExpression
+from .operators import OPERATOR_BEHAVIOUR, UNARY_BEHAVIOUR, valid_binary_operands
+from .stdlib import length, get_type, to_string
 class Interpreter:
     def __init__(self, root):
         self.root = root

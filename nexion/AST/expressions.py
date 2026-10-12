@@ -1,4 +1,4 @@
-from AST.statements import SayStatement
+from .statements import SayStatement
 
 class Expressions:
     pass

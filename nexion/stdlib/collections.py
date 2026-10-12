@@ -1,4 +1,4 @@
-from AST.exceptions import UnknownTypeError
+from ..AST.exceptions import UnknownTypeError
 
 def length(value):
     return len(value)

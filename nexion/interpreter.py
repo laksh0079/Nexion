@@ -2,7 +2,7 @@ from AST.program import Program
 from AST.statements import LetStatement, AssignStatement, SayStatement, IfStatement, Block, Scope, WhileStatement, NextStatement, ExitStatement, Function, FunCall, ReturnStatement
 from AST.exceptions import NextSignal, ExitSignal, ReturnSignal
 from AST.expressions import StringLiteral, NumberLiteral, FloatLiteral, Identifier, BinaryExpression, BooleanLiteral, UnaryExpression, NoneLiteral, ListLiteral, IndexExpression, IndexAssignment, DictLiteral, SliceExpression
-from operators import OPERATOR_BEHAVIOUR, UNARY_BEHAVIOUR
+from operators import OPERATOR_BEHAVIOUR, UNARY_BEHAVIOUR, valid_binary_operands
 from stdlib import length, get_type, to_string
 class Interpreter:
     def __init__(self, root):
@@ -17,9 +17,12 @@ class Interpreter:
         self.MATH_OPERATORS = {"+", "-", "*", "/", "%"}
         
     def apply_operator(self, left, mid, right):
-        if mid in ["+","-","*","/"]:
-            if get_type(left) == "boolean" or get_type(right) == "boolean":
-                raise Exception("Type Error: Cannot use Boolean in Arithmetic")
+        types = (get_type(left), get_type(right))
+
+        if types not in valid_binary_operands[mid]:
+            raise Exception(f"Type Error: Invalid operands for operator '{mid}'")
+        if mid == "/" and right == 0:
+            raise Exception("Runtime Exception: Cannot Divide By Zero")
         if mid in OPERATOR_BEHAVIOUR:
             return OPERATOR_BEHAVIOUR[mid](left, right)
         raise Exception("Unknown operator", mid)
@@ -73,14 +76,7 @@ class Interpreter:
                 raise Exception(f"The variable {name} does not exist")
         elif type(node) is SayStatement:
             arg = self.evaluate(node.value)
-            if (arg is None):
-                print("none")
-            elif arg is True:
-                print("true")
-            elif arg is False:
-                print("false")
-            else:
-                print(arg)
+            print(to_string(arg))
         elif type(node) is IfStatement:
             res = self.evaluate(node.condition)
             if get_type(res) != "boolean":
@@ -147,7 +143,25 @@ class Interpreter:
             raise Exception(f"The variable {node.name} does not exist")
         elif type(node) is BinaryExpression:
             left = self.evaluate(node.left)
+            
+            #short circuit logic
+            
+            if node.root in ["or", "and"]:
+                if get_type(left) != "boolean":
+                    raise Exception("Type Error: Boolean operands required")
+                if node.root == "or" and left:
+                    return True
+                if node.root == "and" and not left:
+                    return False
+                
             right = self.evaluate(node.right)
+            if node.root in ["or", "and"]:
+                if get_type(right) == "boolean":
+                    return right
+                else:
+                    raise Exception("Type Error: Boolean operands required")
+           
+                    
             if node.root == "in":
                 if get_type(right) not in ["list", "dict", "string"]:
                     raise Exception("Runtime Error: Right operand of 'in' must be a list, dictionary or string")
@@ -172,18 +186,15 @@ class Interpreter:
                 entries[self.evaluate(sublist[0])] = self.evaluate(sublist[1])
             return entries
         elif isinstance(node, FunCall):
-            func = self.functions[node.name.name]
+            
+            if node.name.name not in self.functions:
+                raise Exception(f"Runtime Error: The Function {node.name.name} Does Not Exist")
             func_name = node.name.name
-            if func_name not in self.functions:
-                raise Exception(f"Runtime Error: The Function {func_name} Does Not Exist")
             func = self.functions[func_name]
             if callable(func):
                 arguments = [self.evaluate(argument) for argument in node.arguments]
                 return func(*arguments)
             else:
-                #if not func in self.functions:
-                   # raise Exception(f"Runtime Error: The Function {node.name} Does Not Exist")
-                    #arguments = node.arguments
                 var_list = {}
                 if len(func.parameters) != len(node.arguments):
                     raise Exception("Runtime Error: The lengths of the given parameters and arguments do not match.")

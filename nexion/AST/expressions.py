@@ -1,3 +1,5 @@
+from AST.statements import SayStatement
+
 class Expressions:
     pass
 
@@ -85,3 +87,28 @@ class SliceExpression:
         self.end = end
     def __repr__(self):
         return f"Target: {self.target}, start: {self.start}, end: {self.end}"
+        
+        
+def pretty_ast(node, indent="", is_last=True):
+    connector = "└── " if is_last else "├── "
+
+    if isinstance(node, BinaryExpression):
+        print(indent + connector + f"BinaryExpression ({node.root})")
+
+        child_indent = indent + ("    " if is_last else "│   ")
+
+        pretty_ast(node.left, child_indent, False)
+        pretty_ast(node.right, child_indent, True)
+
+    elif isinstance(node, UnaryExpression):
+        print(indent + connector + f"UnaryExpression ({node.operator})")
+
+        child_indent = indent + ("    " if is_last else "│   ")
+        pretty_ast(node.operand, child_indent, True)
+    elif isinstance(node, SayStatement):
+        print(indent + connector + "SayStatement")
+        child_indent = indent + ("    " if is_last else "│   ") 
+        pretty_ast(node.value, child_indent, True)
+
+    else:
+        print(indent + connector + repr(node))

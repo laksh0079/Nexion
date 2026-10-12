@@ -1,1 +1,15 @@
-let c = 3.14abc;
+
+//
+
+// unknownFunction();
+// say(1 or true);
+// say("hello" and true);
+// say(true and none);
+// say([1, 2][10]);
+// say([1, 2]["0"]);
+// say({"a": 1}["missing"]);
+// say(1 in 5);
+// say("text" - "other");
+say(0/1);
+say(1/0);
+say("=== TESTS COMPLETED ===");

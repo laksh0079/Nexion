@@ -1,6 +1,6 @@
 from AST.statements import LetStatement, AssignStatement, SayStatement, IfStatement, Block, WhileStatement, ExitStatement, NextStatement, Function, FunCall, ReturnStatement
 from AST.program import Program
-from AST.expressions import NumberLiteral, FloatLiteral, StringLiteral, Identifier, BinaryExpression, BooleanLiteral, UnaryExpression, NoneLiteral, ListLiteral, IndexExpression, IndexAssignment, DictLiteral, SliceExpression
+from AST.expressions import NumberLiteral, FloatLiteral, StringLiteral, Identifier, BinaryExpression, BooleanLiteral, UnaryExpression, NoneLiteral, ListLiteral, IndexExpression, IndexAssignment, DictLiteral, SliceExpression, pretty_ast
 from operators import PRECEDENCE,BINARY_OPERATORS
 class Parser:
     def __init__(self, tokens):
@@ -23,7 +23,7 @@ class Parser:
         ]
         self.valid_dict_keys = [
             "NUMBER",
-            "FLOAT"
+            "FLOAT",
             "STRING",
             "TRUE",
             "FALSE"
@@ -44,7 +44,7 @@ class Parser:
         
     def expect(self, *expected):
         return self.current().type in expected
-    def parse_primary(self):
+    def parse_primary(self, end_tokens=()):
         expr = None
         if self.expect("NUMBER"):
             value = self.current().value
@@ -60,7 +60,7 @@ class Parser:
             expr = UnaryExpression("not", operand)
         elif self.expect("MINUS"):
             self.advance()
-            operand = self.parse_primary()
+            operand = self.parse_expression(*end_tokens, min_prec=110)
             expr = UnaryExpression("minus", operand)
         elif self.expect("STRING"):
             value = self.current().value
@@ -116,15 +116,25 @@ class Parser:
        return BinaryExpression(left, op, right)
     def parse_expression(self, *end_tokens, min_prec=0):
         if not self.is_eof() and self.expect(*self.valid_expr_start):
-            currToken = self.parse_primary()
+            currToken = self.parse_primary(end_tokens)
             
             while not self.is_eof() and self.expect(*BINARY_OPERATORS):
                 op = self.current().value
-                if PRECEDENCE[op] <= min_prec:
+                
+                if PRECEDENCE[op] < min_prec:
+                    return currToken
+                elif op == "**":
+                    self.advance()
+                    right = self.parse_expression(*end_tokens,min_prec=PRECEDENCE[op])
+                    currToken = self.parse_binaryexpr(currToken, op, right)
+                    continue
+                elif PRECEDENCE[op] == min_prec:
+                    
                     return currToken
                 self.advance()
                 right = self.parse_expression(*end_tokens, min_prec=PRECEDENCE[op])
                 currToken = self.parse_binaryexpr(currToken, op, right)
+                
             if not self.is_eof():
                 if self.expect(*end_tokens):
                     return currToken
@@ -401,6 +411,7 @@ class Parser:
             self.advance()
             return DictLiteral()
         if not self.is_eof() and not self.expect(*self.valid_dict_keys):
+            print(self.current())
             raise Exception("Syntax Error: Dictionary keys must be a number, string, or boolean.")
         key = self.parse_primary()
         
@@ -471,5 +482,7 @@ class Parser:
         while not self.is_eof():
             self.statements.append(self.parse_statement())
         #print(self.statements)
+        #for statement in self.statements:
+            #pretty_ast(statement)
         return Program(self.statements)
         

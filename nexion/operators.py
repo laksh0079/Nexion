@@ -10,7 +10,8 @@ OPERATORS = {
     "==": "EQUAL",
     "!=": "NOT_EQUAL",
     "=": "ASSIGN",
-    "%": "MODULO"
+    "%": "MODULO",
+    "**": "EXPONENT"
 }
 PRECEDENCE = {
     "or": 70,
@@ -27,15 +28,17 @@ PRECEDENCE = {
     "-": 95,
     "*": 100,
     "/": 100,
-    "%": 100
+    "%": 100,
+    "**": 110
 }
 
-BINARY_OPERATORS = {"PLUS", "MINUS", "MULTIPLICATION", "DIVISION", "LESS", "GREATER", "LESS_EQUAL", "GREATER_EQUAL", "EQUAL", "NOT_EQUAL", "AND", "OR", "MODULO", "IN"}
+BINARY_OPERATORS = {"PLUS", "MINUS", "MULTIPLICATION", "DIVISION", "LESS", "GREATER", "LESS_EQUAL", "GREATER_EQUAL", "EQUAL", "NOT_EQUAL", "AND", "OR", "MODULO", "IN", "EXPONENT"}
 
 OPERATOR_BEHAVIOUR = {
     "+": lambda a, b: a + b,
     "-": lambda a, b: a - b,
     "*": lambda a, b: a * b,
+    "**": lambda a, b: a ** b,
     "/": lambda a, b: a / b,
     "%": lambda a, b: a % b,
     ">": lambda a, b: a > b,
@@ -55,3 +58,70 @@ UNARY_BEHAVIOUR = {
 }
 
 OPERATOR_STARTS = {"+","-","*","/",">","<","!","=","%"}
+
+
+valid_binary_operands = {
+    "+": [
+        ("int", "int"), ("int", "float"),
+        ("float", "int"), ("float", "float"),
+        ("string", "string"),
+    ],
+    "-": [
+        ("int", "int"), ("int", "float"),
+        ("float", "int"), ("float", "float"),
+    ],
+    "*": [
+        ("int", "int"), ("int", "float"),
+        ("float", "int"), ("float", "float"),
+        ("string", "int"), ("int", "string"),
+    ],
+    "/": [
+        ("int", "int"), ("int", "float"),
+        ("float", "int"), ("float", "float"),
+    ],
+    "%": [
+        ("int", "int"), ("int", "float"),
+        ("float", "int"), ("float", "float"),
+    ],
+    "**": [
+        ("int", "int"), ("int", "float"),
+        ("float", "int"), ("float", "float"),
+    ],
+    "==": [
+        ("int", "int"), ("int", "float"),
+        ("float", "int"), ("float", "float"),
+        ("string", "string"), ("boolean", "boolean"),
+        ("none", "none"),
+    ],
+    "!=": [
+        ("int", "int"), ("int", "float"),
+        ("float", "int"), ("float", "float"),
+        ("string", "string"), ("boolean", "boolean"),
+        ("none", "none"),
+    ],
+    "<": [
+        ("int", "int"), ("int", "float"),
+        ("float", "int"), ("float", "float"),
+    ],
+    "<=": [
+        ("int", "int"), ("int", "float"),
+        ("float", "int"), ("float", "float"),
+    ],
+    ">": [
+        ("int", "int"), ("int", "float"),
+        ("float", "int"), ("float", "float"),
+    ],
+    ">=": [
+        ("int", "int"), ("int", "float"),
+        ("float", "int"), ("float", "float"),
+    ],
+    "in": [
+        ("string", "string"),
+        ("int", "list"), ("float", "list"),
+        ("string", "list"), ("boolean", "list"),
+        ("none", "list"), ("list", "list"),
+        ("dict", "list"),
+        ("string", "dict"), ("int", "dict"),
+        ("boolean", "dict"),
+    ],
+}

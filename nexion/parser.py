@@ -1,12 +1,41 @@
-from .AST.statements import LetStatement, AssignStatement, SayStatement, IfStatement, Block, WhileStatement, ExitStatement, NextStatement, Function, FunCall, ReturnStatement
+from .AST.statements import (
+    LetStatement,
+    AssignStatement,
+    SayStatement,
+    IfStatement,
+    Block,
+    WhileStatement,
+    ExitStatement,
+    NextStatement,
+    Function,
+    FunCall,
+    ReturnStatement,
+)
 from .AST.program import Program
-from .AST.expressions import NumberLiteral, FloatLiteral, StringLiteral, Identifier, BinaryExpression, BooleanLiteral, UnaryExpression, NoneLiteral, ListLiteral, IndexExpression, IndexAssignment, DictLiteral, SliceExpression, pretty_ast
-from .operators import PRECEDENCE,BINARY_OPERATORS
+from .AST.expressions import (
+    NumberLiteral,
+    FloatLiteral,
+    StringLiteral,
+    Identifier,
+    BinaryExpression,
+    BooleanLiteral,
+    UnaryExpression,
+    NoneLiteral,
+    ListLiteral,
+    IndexExpression,
+    IndexAssignment,
+    DictLiteral,
+    SliceExpression,
+    pretty_ast,
+)
+from .operators import PRECEDENCE, BINARY_OPERATORS
+
+
 class Parser:
     def __init__(self, tokens):
         self.tokens = tokens
         self.position = 0
-        self.statements=[]
+        self.statements = []
         self.valid_expr_start = [
             "LEFT_PAREN",
             "IDENTIFIER",
@@ -19,31 +48,27 @@ class Parser:
             "NONE",
             "MINUS",
             "LEFT_BRACKET",
-            "LEFT_BRACE"
+            "LEFT_BRACE",
         ]
-        self.valid_dict_keys = [
-            "NUMBER",
-            "FLOAT",
-            "STRING",
-            "TRUE",
-            "FALSE"
-        ]
-    
+        self.valid_dict_keys = ["NUMBER", "FLOAT", "STRING", "TRUE", "FALSE"]
+
     def is_eof(self):
         return self.position >= len(self.tokens)
-        
+
     def advance(self):
         self.position += 1
-        
+
     def peek(self):
         if self.position + 1 >= len(self.tokens):
             return None
         return self.tokens[self.position + 1]
+
     def current(self):
         return self.tokens[self.position]
-        
+
     def expect(self, *expected):
         return self.current().type in expected
+
     def parse_primary(self, end_tokens=()):
         expr = None
         if self.expect("NUMBER"):
@@ -84,12 +109,14 @@ class Parser:
         elif self.expect("LEFT_BRACKET"):
             expr = self.parse_list()
         elif self.expect("LEFT_BRACE"):
-            self.advance() #consune { initially
+            self.advance()  # consune { initially
             expr = self.parse_dict()
         else:
-            raise Exception(f"Syntax Error: Expected expression, found {self.current().value}")
+            raise Exception(
+                f"Syntax Error: Expected expression, found {self.current().value}"
+            )
         return self.parse_postfix(expr)
-        
+
     def parse_paren(self):
         self.advance()
         expr = self.parse_expression("RIGHT_PAREN")
@@ -99,97 +126,99 @@ class Parser:
             raise Exception("Expected ')'")
         self.advance()
         return expr
-        
+
     def parse_block(self):
-        self.advance() #consuming { at the start
+        self.advance()  # consuming { at the start
         statements = []
         while (not self.is_eof()) and (not self.expect("RIGHT_BRACE")):
-            #parse statements and append to the list
-            
+            # parse statements and append to the list
+
             statements.append(self.parse_statement())
         if self.is_eof():
             raise Exception("Unclosed '{'")
-        self.advance() #consuming } at the end
+        self.advance()  # consuming } at the end
         return Block(statements)
-        
+
     def parse_binaryexpr(self, left, op, right):
-       return BinaryExpression(left, op, right)
+        return BinaryExpression(left, op, right)
+
     def parse_expression(self, *end_tokens, min_prec=0):
         if not self.is_eof() and self.expect(*self.valid_expr_start):
             currToken = self.parse_primary(end_tokens)
-            
+
             while not self.is_eof() and self.expect(*BINARY_OPERATORS):
                 op = self.current().value
-                
+
                 if PRECEDENCE[op] < min_prec:
                     return currToken
                 elif op == "**":
                     self.advance()
-                    right = self.parse_expression(*end_tokens,min_prec=PRECEDENCE[op])
+                    right = self.parse_expression(*end_tokens, min_prec=PRECEDENCE[op])
                     currToken = self.parse_binaryexpr(currToken, op, right)
                     continue
                 elif PRECEDENCE[op] == min_prec:
-                    
                     return currToken
                 self.advance()
                 right = self.parse_expression(*end_tokens, min_prec=PRECEDENCE[op])
                 currToken = self.parse_binaryexpr(currToken, op, right)
-                
+
             if not self.is_eof():
                 if self.expect(*end_tokens):
                     return currToken
                 return currToken
             else:
                 raise Exception("Expected an expression or end token")
-        
+
         else:
             raise Exception("Expected Expression")
-        
+
     def parse_let(self):
-        var_name=None
-        expr=None
+        var_name = None
+        expr = None
         self.advance()
         if self.expect("IDENTIFIER"):
-             var_name = self.current().value
-             self.advance()
+            var_name = self.current().value
+            self.advance()
         else:
-             raise Exception("Syntax Error: Expected an indentifier.")
+            raise Exception("Syntax Error: Expected an indentifier.")
         if not self.is_eof() and self.expect("ASSIGN"):
-             self.advance()
+            self.advance()
         else:
-             raise Exception("Syntax Error: Expected '='.")
+            raise Exception("Syntax Error: Expected '='.")
         if self.expect(*self.valid_expr_start):
-             expr = self.parse_expression("SEMI_COLON")
+            expr = self.parse_expression("SEMI_COLON")
         else:
-             raise Exception("Syntax Error: Expected a value.")
+            raise Exception("Syntax Error: Expected a value.")
         if self.is_eof():
-             raise Exception("Syntax Error: missing ';'.")
+            raise Exception("Syntax Error: missing ';'.")
         else:
-             if self.expect("SEMI_COLON"):
-                 self.advance()
-             else:
-                 raise Exception("Syntax Error: Expected';'.")
+            if self.expect("SEMI_COLON"):
+                self.advance()
+            else:
+                raise Exception("Syntax Error: Expected';'.")
         return LetStatement(Identifier(var_name), expr)
+
     def parse_assignment(self, var_name):
-        expr=None
+        expr = None
         if not self.is_eof() and self.expect("ASSIGN"):
-             self.advance()
+            self.advance()
         else:
-             raise Exception("Syntax Error: Expected '='.")
+            raise Exception("Syntax Error: Expected '='.")
         if self.expect(*self.valid_expr_start):
-             expr = self.parse_expression("SEMI_COLON")
+            expr = self.parse_expression("SEMI_COLON")
         else:
-             raise Exception("Syntax Error: Expected a value.")
+            raise Exception("Syntax Error: Expected a value.")
         if self.is_eof():
-             raise Exception("Syntax Error: missing ';'.")
+            raise Exception("Syntax Error: missing ';'.")
         else:
-             if self.expect("SEMI_COLON"):
-                 self.advance()
-             else:
-                 raise Exception("Syntax Error: Expected';'.")
+            if self.expect("SEMI_COLON"):
+                self.advance()
+            else:
+                raise Exception("Syntax Error: Expected';'.")
         return AssignStatement(Identifier(var_name), expr)
+
     def parse_say(self):
-        arg=None
+        arg = None
         self.advance()
         if self.is_eof():
             raise Exception("Syntax Error: Expected '('.")
@@ -215,8 +244,11 @@ class Parser:
             if self.expect("SEMI_COLON"):
                 self.advance()
             else:
-                raise Exception(f"Syntax error: Expected: ';', Found: '{self.current().type}'.")
+                raise Exception(
+                    f"Syntax error: Expected: ';', Found: '{self.current().type}'."
+                )
         return SayStatement(arg)
+
     # refactor left from here
     def parse_if(self):
         condition = None
@@ -234,13 +266,16 @@ class Parser:
                 if not self.is_eof() and self.expect("IF"):
                     else_branch = self.parse_if()
                 else:
-                    if not self.is_eof() and  self.expect("LEFT_BRACE"):
+                    if not self.is_eof() and self.expect("LEFT_BRACE"):
                         else_branch = self.parse_block()
                     else:
-                        raise Exception(f"Syntax Error: Expected '{{' Found {self.current().value}")
+                        raise Exception(
+                            f"Syntax Error: Expected '{{' Found {self.current().value}"
+                        )
         else:
             raise Exception(f"Syntax Error: Expected '{{' Found {self.current().value}")
         return IfStatement(condition, statements, else_branch)
+
     def parse_while(self):
         condition = None
         statements = None
@@ -254,7 +289,7 @@ class Parser:
         else:
             raise Exception(f"Syntax Error: Expected '{{' Found {self.current().value}")
         return WhileStatement(condition, statements)
-        
+
     def parse_return(self):
         self.advance()
         if not self.is_eof() and self.expect("SEMI_COLON"):
@@ -263,7 +298,7 @@ class Parser:
         elif self.expect(*self.valid_expr_start):
             return_value = self.parse_expression("SEMI_COLON")
             self.advance()
-          
+
             return ReturnStatement(return_value)
         else:
             raise Exception("Syntax Error: Missing Semicolon")
@@ -274,7 +309,7 @@ class Parser:
             control = ExitStatement()
             self.advance()
             if not self.is_eof() and self.expect("SEMI_COLON"):
-                self.advance()#consume ;
+                self.advance()  # consume ;
             else:
                 raise Exception("Syntax Error: Missing Semicolon")
         elif self.expect("NEXT"):
@@ -285,14 +320,17 @@ class Parser:
             else:
                 raise Exception("Syntax Error: Missing Semicolon")
         return control
+
     def parse_function(self):
         parameters = []
         block = None
-        self.advance() #consume fun
+        self.advance()  # consume fun
         if self.is_eof():
             raise Exception("Syntax Error: Expected '('")
         elif not self.expect("IDENTIFIER"):
-            raise Exception(f"Syntax Erorr: Expected Function Name, Found {self.current().value}")
+            raise Exception(
+                f"Syntax Erorr: Expected Function Name, Found {self.current().value}"
+            )
         fun_name = self.current().value
         self.advance()
         if not self.is_eof() and self.expect("LEFT_PAREN"):
@@ -310,22 +348,28 @@ class Parser:
                     if not self.is_eof() and self.expect("RIGHT_PAREN"):
                         raise Exception("Syntax Error: Expected Parameter After Comma")
                     if not self.is_eof() and not self.expect("IDENTIFIER"):
-                        raise Exception(f"Syntax Error: Expected Parameter, Found: {self.current().type}")
+                        raise Exception(
+                            f"Syntax Error: Expected Parameter, Found: {self.current().type}"
+                        )
                     parameters.append(self.parse_primary())
                 if not self.is_eof() and self.expect("RIGHT_PAREN"):
                     self.advance()
                     block = self.parse_block()
                     return Function(fun_name, parameters, block)
                 else:
-                    raise Exception(f"Syntax Error: Expected ',' or ')', Found: {self.current().type}")
+                    raise Exception(
+                        f"Syntax Error: Expected ',' or ')', Found: {self.current().type}"
+                    )
             else:
-                raise Exception(f"Syntax Error: Expected a Parameter, Found: {self.current().type}")
-                
+                raise Exception(
+                    f"Syntax Error: Expected a Parameter, Found: {self.current().type}"
+                )
+
         else:
             raise Exception(f"Syntax Error: Expected '(', Found {self.current().value}")
-     
+
     def parse_funcall(self, fun_name):
-        arguments=[]
+        arguments = []
         if not self.is_eof() and self.expect("LEFT_PAREN"):
             self.advance()
             if self.is_eof():
@@ -344,11 +388,13 @@ class Parser:
                     self.advance()
                     return FunCall(fun_name, arguments)
                 else:
-                    raise Exception(f"Syntax Error: Expected ',' or ')', Found: {self.current().type}")
-                
+                    raise Exception(
+                        f"Syntax Error: Expected ',' or ')', Found: {self.current().type}"
+                    )
+
         else:
             raise Exception(f"Syntax Error: Expected '(', Found {self.current().value}")
-            
+
     def parse_list(self):
         self.advance()
         elements = []
@@ -365,26 +411,32 @@ class Parser:
                 return ListLiteral(elements)
         else:
             raise Exception("Syntax Error: Expected an Expression")
-            
+
     def parse_index(self, target):
         while not self.is_eof() and self.expect("LEFT_BRACKET"):
             self.advance()
-            if self.expect("COLON"): # if [:] or [:end]
+            if self.expect("COLON"):  # if [:] or [:end]
                 self.advance()
-                if not self.is_eof() and self.expect("RIGHT_BRACKET"): #if [:]
+                if not self.is_eof() and self.expect("RIGHT_BRACKET"):  # if [:]
                     target = SliceExpression(target)
                 elif not self.is_eof() and self.expect(*self.valid_expr_start):
-                    target = SliceExpression(target, None, self.parse_expression("RIGHT_BRACKET"))
-            elif self.expect(*self.valid_expr_start): 
-                #if [start:end] or [start:]
+                    target = SliceExpression(
+                        target, None, self.parse_expression("RIGHT_BRACKET")
+                    )
+            elif self.expect(*self.valid_expr_start):
+                # if [start:end] or [start:]
                 index = self.parse_expression("COLON", "RIGHT_BRACKET")
                 if not self.is_eof() and self.expect("COLON"):
-                    #if [start:]
+                    # if [start:]
                     self.advance()
-                    if not self.is_eof() and self.expect(*self.valid_expr_start): #if [start:end]
+                    if not self.is_eof() and self.expect(
+                        *self.valid_expr_start
+                    ):  # if [start:end]
                         end = self.parse_expression("RIGHT_BRACKET")
                         target = SliceExpression(target, index, end)
-                    elif not self.is_eof() and self.expect("RIGHT_BRACKET"): #if [start:]
+                    elif not self.is_eof() and self.expect(
+                        "RIGHT_BRACKET"
+                    ):  # if [start:]
                         target = SliceExpression(target, index)
                 else:
                     target = IndexExpression(target, index)
@@ -392,18 +444,20 @@ class Parser:
                 raise Exception("Syntax Error: Missing ']'")
             self.advance()
         return target
-                
+
     def parse_postfix(self, expr):
         if not self.is_eof() and self.expect("LEFT_BRACKET"):
             return self.parse_index(expr)
         return expr
+
     def parse_index_assignment(self, target):
         self.advance()
-        if (not self.is_eof() and self.expect(*self.valid_expr_start)):
+        if not self.is_eof() and self.expect(*self.valid_expr_start):
             value = self.parse_primary()
-            return IndexAssignment(target, value) 
+            return IndexAssignment(target, value)
         else:
             raise Exception("Syntax error: Expected an Expression.")
+
     def parse_dict(self, entries=None):
         if entries is None:
             entries = []
@@ -412,13 +466,15 @@ class Parser:
             return DictLiteral()
         if not self.is_eof() and not self.expect(*self.valid_dict_keys):
             print(self.current())
-            raise Exception("Syntax Error: Dictionary keys must be a number, string, or boolean.")
+            raise Exception(
+                "Syntax Error: Dictionary keys must be a number, string, or boolean."
+            )
         key = self.parse_primary()
-        
+
         if not self.is_eof() and not self.expect("COLON"):
             raise Exception("Syntax Error: Expected ':' after dictionary key.")
         self.advance()
-        
+
         if not self.is_eof() and not self.expect(*self.valid_expr_start):
             raise Exception("Syntax Error: Expected a value after ':'.")
         value = self.parse_expression("COMMA", "RIGHT_BRACE")
@@ -430,6 +486,7 @@ class Parser:
             self.advance()
             return DictLiteral(entries)
         raise Exception("Syntax Error: Missing '}'")
+
     def parse_statement(self):
         if self.expect("LET"):
             return self.parse_let()
@@ -477,12 +534,14 @@ class Parser:
                 return ast
             raise Exception("Syntax Error: Expected ';'")
         else:
-            raise Exception(f"Syntax Error: Unknown token: '{self.current().value}', at {self.position}")
+            raise Exception(
+                f"Syntax Error: Unknown token: '{self.current().value}', at {self.position}"
+            )
+
     def parse(self):
         while not self.is_eof():
             self.statements.append(self.parse_statement())
-        #print(self.statements)
-        #for statement in self.statements:
-            #pretty_ast(statement)
+        # print(self.statements)
+        # for statement in self.statements:
+        # pretty_ast(statement)
         return Program(self.statements)
-        

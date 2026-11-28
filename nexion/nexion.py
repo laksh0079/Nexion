@@ -1,7 +1,15 @@
+
 import sys
 from .lexer import Lexer
 from .parser import Parser
 from .interpreter import Interpreter
+
+
+def run(source):
+    lexer = Lexer(source)
+    tokens = lexer.scan_tokens()
+    statements = Parser(tokens).parse()
+    Interpreter(statements).run()
 
 
 def main():
@@ -14,10 +22,7 @@ def main():
         with open(filename, encoding="utf-8") as file:
             source = file.read()
 
-        lexer = Lexer(source)
-        tokens = lexer.scan_tokens()
-        statements = Parser(tokens).parse()
-        Interpreter(statements).run()
+        run(source)
 
     except Exception as e:
         print(e)

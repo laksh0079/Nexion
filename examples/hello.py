@@ -1,8 +1,15 @@
-i = 0
-total = 0
+modules = [
+    "idlelib",
+    "idlelib.percolator",
+    "idlelib.colorizer",
+    "idlelib.autocomplete",
+    "jedi",
+    "pygments",
+]
 
-while i < 1000000:
-    total = total + i
-    i = i + 1
-
-print(total)
+for module in modules:
+    try:
+        __import__(module)
+        print(module, "AVAILABLE")
+    except Exception as e:
+        print(module, "NOT AVAILABLE")

@@ -1,0 +1,39 @@
+
+name: Build Nexion IDE for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build requirements
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-build.txt
+
+      - name: Build Nexion IDE
+        run: pyinstaller --noconfirm --clean --windowed --name NexionIDE --paths . ide.py
+
+      - name: Create ZIP
+        run: Compress-Archive -Path "dist/NexionIDE/*" -DestinationPath "NexionIDE-Windows.zip"
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexionIDE-Windows
+          path: NexionIDE-Windows.zip
+          

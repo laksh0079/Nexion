@@ -1,5 +1,5 @@
 
-name: Build Nexion IDE for Windows
+name: Build Nexion for Windows
 
 on:
   workflow_dispatch:
@@ -28,12 +28,18 @@ jobs:
       - name: Build Nexion IDE
         run: pyinstaller --noconfirm --clean --windowed --name NexionIDE --paths . ide.py
 
-      - name: Create ZIP
-        run: Compress-Archive -Path "dist/NexionIDE/*" -DestinationPath "NexionIDE-Windows.zip"
+      - name: Build Nexion CLI
+        run: pyinstaller --noconfirm --clean --console --name nexion --paths . windows_cli.py
 
-      - name: Upload Windows build
+      - name: Install Inno Setup
+        run: choco install innosetup -y
+
+      - name: Build Nexion Installer
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "Nexion.iss"
+
+      - name: Upload Nexion Installer
         uses: actions/upload-artifact@v4
         with:
-          name: NexionIDE-Windows
-          path: NexionIDE-Windows.zip
-          
+          name: Nexion-Windows-Installer
+          path: installer-output/Nexion-Setup.exe
